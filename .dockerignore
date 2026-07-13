@@ -1,0 +1,13 @@
+.git
+.gitignore
+.venv
+.npm-cache
+.wrangler
+dist
+node_modules
+node_modules.broken
+work
+outputs
+*.log
+__pycache__
+*.py[cod]

@@ -35,6 +35,21 @@ npm run start
 
 Set `NEXT_PUBLIC_MOSS_API_URL` before building if the MOSS bridge is hosted at a different address.
 
+## Docker
+
+Run the published image with both the website and streaming API ports exposed:
+
+```powershell
+docker run --rm `
+  -p 3000:3000 `
+  -p 18083:18083 `
+  -v moss-models:/opt/moss/models `
+  -v moss-hf-cache:/opt/moss/.cache/huggingface `
+  jiejessica/moss-tts-nano:latest
+```
+
+Then open `http://localhost:3000`. The first voice generation downloads the ONNX model assets into the named volumes; later runs reuse them. You can also use `docker compose up` with the included `compose.yaml`.
+
 ## Architecture
 
 - `app/` contains the voice-studio interface and realtime Web Audio client.

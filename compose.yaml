@@ -1,0 +1,16 @@
+services:
+  moss-stream:
+    image: jiejessica/moss-tts-nano:latest
+    ports:
+      - "3000:3000"
+      - "18083:18083"
+    volumes:
+      - moss-models:/opt/moss/models
+      - moss-hf-cache:/opt/moss/.cache/huggingface
+      - moss-output:/opt/moss/generated_audio
+    restart: unless-stopped
+
+volumes:
+  moss-models:
+  moss-hf-cache:
+  moss-output:

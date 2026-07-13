@@ -1,0 +1,53 @@
+diff --git a/onnx_tts_runtime.py b/onnx_tts_runtime.py
+index c6b1d70..5a46da4 100644
+--- a/onnx_tts_runtime.py
++++ b/onnx_tts_runtime.py
+@@ -9,8 +9,6 @@ from typing import Any, Sequence
+ 
+ import numpy as np
+ import sentencepiece as spm
+-import torch
+-import torchaudio
+ 
+ from moss_tts_nano.defaults import DEFAULT_OUTPUT_DIR
+ from text_normalization_pipeline import WeTextProcessingManager, prepare_tts_request_texts
+@@ -443,10 +441,37 @@ class OnnxTtsRuntime(OrtCpuRuntime):
+         )
+ 
+     def _load_reference_audio(self, reference_audio_path: str | Path) -> np.ndarray:
+-        waveform, sample_rate = torchaudio.load(str(Path(reference_audio_path).expanduser().resolve()))
+-        waveform = waveform.to(torch.float32)
++        reference_path = Path(reference_audio_path).expanduser().resolve()
+         target_sample_rate = int(self.codec_meta["codec_config"]["sample_rate"])
+         target_channels = int(self.codec_meta["codec_config"]["channels"])
++
++        if reference_path.suffix.lower() == ".wav":
++            with wave.open(str(reference_path), "rb") as wav_file:
++                sample_rate = int(wav_file.getframerate())
++                current_channels = int(wav_file.getnchannels())
++                sample_width = int(wav_file.getsampwidth())
++                frame_count = int(wav_file.getnframes())
++                audio_bytes = wav_file.readframes(frame_count)
++            if sample_rate != target_sample_rate or current_channels != target_channels:
++                raise ValueError(
++                    "WAV reference audio must be converted before inference: "
++                    f"expected {target_sample_rate} Hz/{target_channels} channels, "
++                    f"got {sample_rate} Hz/{current_channels} channels"
++                )
++            if sample_width == 2:
++                waveform = np.frombuffer(audio_bytes, dtype=np.int16).astype(np.float32) / 32768.0
++            elif sample_width == 4:
++                waveform = np.frombuffer(audio_bytes, dtype=np.int32).astype(np.float32) / 2147483648.0
++            else:
++                raise ValueError(f"Unsupported WAV sample width for reference audio: {sample_width} bytes")
++            waveform = waveform.reshape(-1, current_channels).T.reshape(1, current_channels, -1)
++            return waveform.astype(np.float32, copy=False)
++
++        import torch
++        import torchaudio
++
++        waveform, sample_rate = torchaudio.load(str(reference_path))
++        waveform = waveform.to(torch.float32)
+         if sample_rate != target_sample_rate:
+             waveform = torchaudio.functional.resample(waveform, sample_rate, target_sample_rate)
+         current_channels = int(waveform.shape[0])
